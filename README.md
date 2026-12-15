@@ -9,10 +9,9 @@
 - 🌐 線上播放（GitHub Pages）：https://allanloplus.github.io/ISO27001_course/
   打開即自動播放；瀏覽器若擋住自動出聲，畫面會出現「🔇 點一下開啟聲音」，點一下即從頭有聲播放。
   加 `?v=yunjhe`（`…/animation/index.html?v=yunjhe`）改用雲哲的聲音。
-- 🎬 影片：[`video/ISO27001_course_intro_voice.mp4`](video/ISO27001_course_intro_voice.mp4)（1920×1080、30fps、180 秒，雲哲配音＋背景音樂）
 - 原始檔：[`animation/index.html`](animation/index.html)；語音檔：[`animation/voice/`](animation/voice/)（Allan 本人）、[`animation/voice_yunjhe/`](animation/voice_yunjhe/)（雲哲）
 
-舊版本（無聲 Q 版、深色經典版）已移除，需要時可從 git 歷史取回。
+舊版本（無聲 Q 版、深色經典版）與 MP4 影片已移除，需要時可從 git 歷史取回。
 
 ## 修改 Q 版講師台詞
 
@@ -36,19 +35,14 @@
 | 2:43 | 控制屬性 | 控制類型、資安特性、網宇安全概念、運作能力、安全領域 |
 | 2:51 | 重點回顧 | 延伸學習：sites.google.com/123hi.org/iso27001 |
 
-## 重新產生影片
+## 重新產生語音
 
-動畫以 HTML/JS 撰寫，每一影格由時間 `t` 決定（可重現），再用 Playwright 逐格擷取並以 ffmpeg 編碼。
+改了台詞後，重新產生雲哲語音（Allan 本人的聲音需另以其 AI 語音模型產生，放在 `animation/voice/`）：
 
 ```bash
-npm i playwright && pip install numpy imageio-ffmpeg edge-tts
-node scripts/render.js --events events.json
-python3 scripts/make_voice.py events.json animation/voice_yunjhe     # 產生每句台詞的語音（雲哲）
-QUERY='&v=yunjhe' node scripts/render.js video_voice.mp4 30          # 嘴型跟語音長度同步
-python3 scripts/make_audio.py bgm_voice.wav --pop events.json --voice animation/voice_yunjhe
-ffmpeg -i video_voice.mp4 -i bgm_voice.wav -c:v copy -c:a aac -b:a 160k -shortest video/ISO27001_course_intro_voice.mp4
+npm i playwright && pip install edge-tts
+node scripts/render.js --events events.json                       # 取出每句台詞的時間
+python3 scripts/make_voice.py events.json animation/voice_yunjhe  # 產生每句語音（雲哲）
 ```
-
-改了台詞後，重新執行 `make_voice.py` 即可更新語音。
 
 修改內容：編輯 `animation/index.html` 中各 `<section class="scene" data-start data-end>` 的文字與時間即可。
