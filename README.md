@@ -4,26 +4,22 @@
 
 依據《ISO 27001 標準簡介》上課簡報（講師：羅宇倫 Allan Lo）製作的 3 分鐘課程重點導覽動畫。
 
-**Q 版（主要版本）**：活潑漫畫風格，由 Q 版虛擬講師 Allan 用對話框講解。
+活潑漫畫風格，Q 版虛擬講師 Allan 用對話框講解，對話框出現時會開口說話（預設 Allan 本人的 AI 聲音，可切換成台灣男聲「雲哲」）。
+
 - 🌐 線上播放（GitHub Pages）：https://allanloplus.github.io/ISO27001_course/
-- 🎬 影片：[`video/ISO27001_course_intro.mp4`](video/ISO27001_course_intro.mp4)（1920×1080、30fps、180 秒、輕快背景音樂＋對話音效）
-- 原始檔：[`animation/index.html`](animation/index.html)（空白鍵暫停、點擊進度條跳轉）
+  打開即自動播放；瀏覽器若擋住自動出聲，畫面會出現「🔇 點一下開啟聲音」，點一下即從頭有聲播放。
+  加 `?v=yunjhe`（`…/animation/index.html?v=yunjhe`）改用雲哲的聲音。
+- 🎬 影片：[`video/ISO27001_course_intro_voice.mp4`](video/ISO27001_course_intro_voice.mp4)（1920×1080、30fps、180 秒，雲哲配音＋背景音樂）
+- 原始檔：[`animation/index.html`](animation/index.html)；語音檔：[`animation/voice/`](animation/voice/)（Allan 本人）、[`animation/voice_yunjhe/`](animation/voice_yunjhe/)（雲哲）
 
-**有聲版**：同 Q 版動畫，對話框出現時 Allan 老師會開口說話（台灣年輕男聲「雲哲」zh-TW-YunJheNeural），背景音樂自動壓低。
-- 🌐 https://allanloplus.github.io/ISO27001_course/animation/voice.html（按「開始播放」後開始，任何瀏覽器聲音都一樣）
-- 🎬 影片：[`video/ISO27001_course_intro_voice.mp4`](video/ISO27001_course_intro_voice.mp4)
-- 語音檔：[`animation/voice/`](animation/voice/)（每句一個 mp3，`voice.json` 記錄時間與長度）
-
-**經典版**：深色科技風、無角色。
-- 🌐 https://allanloplus.github.io/ISO27001_course/animation/classic.html
-- 🎬 [`video/ISO27001_course_intro_classic.mp4`](video/ISO27001_course_intro_classic.mp4)
+舊版本（無聲 Q 版、深色經典版）已移除，需要時可從 git 歷史取回。
 
 ## 修改 Q 版講師台詞
 
 台詞都在 `animation/index.html` 的 `LINES` 陣列：`[開始秒數, 結束秒數, "文字（\n 換行，<b>強調</b>）", 動作, "（選填）有聲版朗讀用文字"]`，
 動作可用 `wave`（揮手）、`point`（指向內容）、`cheer`（雙手舉高）、`thumb`（比讚）、`idle`。
 
-## 動畫段落（兩版相同架構）
+## 動畫段落
 
 | 時間 | 段落 | 內容重點 |
 |---|---|---|
@@ -45,21 +41,11 @@
 動畫以 HTML/JS 撰寫，每一影格由時間 `t` 決定（可重現），再用 Playwright 逐格擷取並以 ffmpeg 編碼。
 
 ```bash
-npm i playwright && pip install numpy imageio-ffmpeg
-node scripts/render.js video.mp4 30          # 逐格擷取 → 無聲 MP4（經典版前面加 PAGE=classic.html）
-node scripts/render.js --events events.json   # 取出對話框時間點
-python3 scripts/make_audio.py bgm.wav --pop events.json   # Q 版音樂＋音效（經典版省略 --pop 參數）
-ffmpeg -i video.mp4 -i bgm.wav -c:v copy -c:a aac -b:a 160k -shortest video/ISO27001_course_intro.mp4
-```
-
-有聲版：
-
-```bash
-pip install edge-tts
+npm i playwright && pip install numpy imageio-ffmpeg edge-tts
 node scripts/render.js --events events.json
-python3 scripts/make_voice.py events.json animation/voice            # 產生每句台詞的語音（雲哲）
-QUERY='&voice' node scripts/render.js video_voice.mp4 30             # 嘴型跟語音長度同步
-python3 scripts/make_audio.py bgm_voice.wav --pop events.json --voice animation/voice
+python3 scripts/make_voice.py events.json animation/voice_yunjhe     # 產生每句台詞的語音（雲哲）
+QUERY='&v=yunjhe' node scripts/render.js video_voice.mp4 30          # 嘴型跟語音長度同步
+python3 scripts/make_audio.py bgm_voice.wav --pop events.json --voice animation/voice_yunjhe
 ffmpeg -i video_voice.mp4 -i bgm_voice.wav -c:v copy -c:a aac -b:a 160k -shortest video/ISO27001_course_intro_voice.mp4
 ```
 

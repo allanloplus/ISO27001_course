@@ -62,9 +62,9 @@ body{font-family:"Noto Sans TC","WenQuanYi Zen Hei",sans-serif;color:var(--ink)}
 #ui{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:10;font:14px "Noto Sans TC",sans-serif}
 #ui button,#ui a{background:#fff;color:#1d1b33;border:3px solid #1d1b33;border-radius:999px;padding:5px 14px;margin:0 3px;cursor:pointer;font:700 14px "Noto Sans TC",sans-serif;text-decoration:none;display:inline-block}
 body.render #ui{display:none}
-#gate{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(29,27,51,.72);font-family:"Noto Sans TC",sans-serif;color:#fff;text-align:center;padding:16px}
-#gate button{font:900 34px "Noto Sans TC",sans-serif;padding:18px 44px;border:5px solid #1d1b33;border-radius:999px;background:#ffd23f;color:#1d1b33;box-shadow:6px 6px 0 #1d1b33;cursor:pointer}
-#gate p{font-size:16px;max-width:560px;line-height:1.6;opacity:.9}
+#snd{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);z-index:20;display:none;font:900 20px "Noto Sans TC",sans-serif;padding:10px 24px;border:4px solid #1d1b33;border-radius:999px;background:#ffd23f;color:#1d1b33;box-shadow:4px 4px 0 #1d1b33;cursor:pointer;animation:sndp 1.2s ease-in-out infinite;white-space:nowrap}
+@keyframes sndp{50%{transform:translate(-50%,-50%) scale(1.07)}}
+body.render #snd{display:none!important}
 #vname{margin-left:8px;color:#fff;background:#1d1b33;border-radius:999px;padding:4px 12px;font:12px "Noto Sans TC",sans-serif}
 @media (prefers-reduced-motion: reduce){ #ui{opacity:1} }
 
@@ -278,11 +278,11 @@ body.render #ui{display:none}
 <div id="course"><div><span class="k">課程名稱</span>3分鐘快速了解ISO27001</div><a href="http://www.123hi.org" target="_blank" rel="noopener"><span class="k">講師</span>Allan Lo (<span>http://www.123hi.org</span>)</a></div>
 <div id="chrome"><div id="sec"></div><div id="prog"><div id="progf"></div></div><div id="clock"></div></div>
 </div>
-<div id="gate"><button id="go">🔊 開始播放（Allan 老師開口說話）</button><p>請開啟喇叭或耳機 🎧</p></div>
-<div id="ui"><button id="pp">⏸ 暫停</button><button id="rs">⟲ 重播</button><a href="index.html?voice">🔊 有聲版</a><a href="../video/ISO27001_course_intro.mp4" target="_blank" rel="noopener">🎬 影片 MP4</a><a href="classic.html">經典版</a></div>
+<button id="snd">🔇 點一下開啟聲音（從頭播放）</button>
+<div id="ui"><button id="pp">⏸ 暫停</button><button id="rs">⟲ 重播</button><a href="../video/ISO27001_course_intro_voice.mp4" target="_blank" rel="noopener">🎬 影片 MP4</a></div>
 </div><!-- /app -->
 
-<script>/* 兩種聲音：預設 Allan 本人（voice/），加 &v=yunjhe 用雲哲（voice_yunjhe/） */
+<script>/* 兩種聲音：預設 Allan 本人（voice/），加 ?v=yunjhe 用雲哲（voice_yunjhe/） */
 const VOICE_DIR = new URLSearchParams(location.search).get("v") === "yunjhe" ? "voice_yunjhe" : "voice";
 document.write('<script src="' + VOICE_DIR + '/voice.js"><\/script>');</script>
 <script>
@@ -639,7 +639,7 @@ window.render=render; window.DUR=DUR;
 window.EVENTS={bubbles:LINES.map(l=>l[0]),scenes:scenes.map(s=>s.s).filter(x=>x>0),lines:LINES};
 
 /* ---------- voice mode: speak each bubble with the browser's TTS ---------- */
-const VOICE = new URLSearchParams(location.search).has("voice") || window.VOICE_MODE === true;
+const VOICE = true;   // 網頁只保留有聲版
 const SAY_FIX = [[/<[^>]+>/g,""],[/[\u{1F300}-\u{1FAFF}☀-➿️]/gu,""],[/\n/g,""],[/P-D-C-A/g,"P D C A"],[/PDCA/g,"P D C A"],
   [/ISO/g,"I S O "],[/SoA/g,"S O A"],[/BS 7799/g,"B S 七七九九"],[/4～10/g,"四到十"],[/附錄A/g,"附錄 A"],[/『|』/g,""],[/～/g,"！"]];
 const sayText = l => SAY_FIX.reduce((x,[a,b])=>x.replace(a,b), l[4] || l[2]);
@@ -664,14 +664,14 @@ function pickVoice(){
     const yj = VOICE_DIR === "voice_yunjhe";
     tag.innerHTML = (yj ? "語音：雲哲（台灣男聲）" : "語音：Allan 本人（AI 生成）") +
       ' ｜ <u id="vsw" style="cursor:pointer">換成' + (yj ? "Allan 本人" : "雲哲") + "</u>";
-    document.getElementById("vsw").onclick = () => { location.href = "index.html?voice" + (yj ? "" : "&v=yunjhe"); };
+    document.getElementById("vsw").onclick = () => { location.href = "index.html" + (yj ? "" : "?v=yunjhe"); };
   } else if (tag) tag.textContent = voicePick ? "語音：" + voicePick.name : "找不到中文語音";
   return voicePick;
 }
 let spokenIdx = -1;
 let clipAudio = null;
 function speakAt(t){
-  if (!VOICE) return;
+  if (!VOICE || !soundOn) return;
   if (!window.speechSynthesis && !window.VOICE_CLIPS) return;
   const i = LINES.findIndex(l => t >= l[0] && t < l[1]);
   if (i === spokenIdx) return;
@@ -692,13 +692,18 @@ function speakAt(t){
   u.rate = 1.12; u.pitch = male ? 1.12 : 0.8;   // lively; pull an unknown/female voice lower
   speechSynthesis.speak(u);
 }
-let actx = null; const clipBuf = [];
-function unlockAudio(){   // must run inside the tap: iOS / LINE only allow sound started from a user gesture
-  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume();
-    const b = actx.createBuffer(1,1,22050), s = actx.createBufferSource(); s.buffer=b; s.connect(actx.destination); s.start(); }catch(e){}
-  (window.VOICE_CLIPS||[]).forEach((c,i)=>{ fetch(VOICE_DIR+"/"+c.file).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>actx.decodeAudioData(a,ok,no))).then(b=>clipBuf[i]=b).catch(()=>{}); });
+let actx = null, soundOn = false; const clipBuf = [];
+function loadClips(){   // decode every clip up front (works even before sound is allowed)
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  (window.VOICE_CLIPS||[]).forEach((c,i)=>{ if(clipBuf[i]) return; fetch(VOICE_DIR+"/"+c.file).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>actx.decodeAudioData(a,ok,no))).then(b=>clipBuf[i]=b).catch(()=>{}); });
 }
-function blip(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
+function unlockAudio(){   // must run inside a tap: iOS / LINE only allow sound started from a user gesture
+  try{ loadClips(); actx.resume();
+    const b = actx.createBuffer(1,1,22050), s = actx.createBufferSource(); s.buffer=b; s.connect(actx.destination); s.start(); }catch(e){}
+  try{ speechSynthesis.speak(new SpeechSynthesisUtterance("")); }catch(e){}
+  soundOn = true;
+}
+function blip(){ if(!soundOn) return; try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
   o.frequency.setValueAtTime(500,actx.currentTime); o.frequency.exponentialRampToValueAtTime(1900,actx.currentTime+.12);
   g.gain.setValueAtTime(.12,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.14);
   o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+.15);}catch(e){} }
@@ -728,18 +733,22 @@ else{
   const now=()=>paused?pt:(performance.now()-t0)/1000;
   const hush=()=>{ if(VOICE){ if(window.speechSynthesis) speechSynthesis.cancel(); if(clipAudio){clipAudio.pause();clipAudio=null;} spokenIdx=-1; } };
   const toggle=()=>{if(paused){t0=performance.now()-pt*1000;paused=false;$("#pp").textContent="⏸ 暫停";}else{pt=now();paused=true;hush();$("#pp").textContent="▶ 播放";} showUI();};
-  stage.addEventListener("click",e=>{ if(e.target.closest("#prog,#course a")) return; toggle(); });
+  const snd=$("#snd");
+  const enableSound=()=>{ unlockAudio(); snd.style.display="none"; hush(); t0=performance.now(); pt=0; if(paused) toggle(); else showUI(); };
+  snd.onclick=e=>{ e.stopPropagation(); enableSound(); };
+  stage.addEventListener("click",e=>{ if(e.target.closest("#prog,#course a")) return; if(!soundOn){ enableSound(); return; } toggle(); });
   document.addEventListener("visibilitychange",()=>{ if(document.hidden&&!paused) toggle(); });
   $("#pp").onclick=toggle; $("#rs").onclick=()=>{hush();t0=performance.now();pt=0;if(paused)toggle();};
   addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();toggle();}});
   const pr=$("#prog"); pr.style.pointerEvents="auto"; pr.style.cursor="pointer";
   pr.onclick=e=>{const nt=Math.max(0,Math.min(1,progFrac(e,pr)))*DUR;hush();t0=performance.now()-nt*1000;pt=nt;showUI();};
   const start=()=>{t0=performance.now();showUI();(function loop(){const t=Math.min(now(),DUR);render(t);if(!paused)speakAt(t);requestAnimationFrame(loop);})();};
-  if(VOICE){
-    $("#ui").insertAdjacentHTML("beforeend",'<span id="vname"></span>'); pickVoice();
-    render(0); $("#gate").style.display="flex";
-    $("#go").onclick=()=>{ $("#gate").style.display="none"; pickVoice(); unlockAudio(); try{speechSynthesis.speak(new SpeechSynthesisUtterance(""));}catch(e){} document.fonts.ready.then(start); };
-  } else document.fonts.ready.then(start);
+  /* 預設直接播放：先試著自動出聲；瀏覽器擋住時動畫照跑，畫面中央顯示「點一下開啟聲音」 */
+  $("#ui").insertAdjacentHTML("beforeend",'<span id="vname"></span>'); pickVoice();
+  loadClips();
+  const tryAuto=()=>{ if(soundOn) return; if(actx && actx.state==="running"){ soundOn=true; snd.style.display="none"; } else snd.style.display="block"; };
+  if(actx){ actx.resume().then(tryAuto,tryAuto); setTimeout(tryAuto,500); } else tryAuto();
+  document.fonts.ready.then(start);
 }
 </script>
 </body>

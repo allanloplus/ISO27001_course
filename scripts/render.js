@@ -1,5 +1,5 @@
 // Render animation/index.html to MP4 frame-by-frame (deterministic).
-// Usage: [PAGE=classic.html] node scripts/render.js [out.mp4] [fps] [from] [to]      Stills: node scripts/render.js --stills 5,20,40
+// Usage: [QUERY='&v=yunjhe'] node scripts/render.js [out.mp4] [fps] [from] [to]      Stills: node scripts/render.js --stills 5,20,40
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
