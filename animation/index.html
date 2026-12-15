@@ -658,7 +658,7 @@ function pickVoice(){
   zh.sort((a,b)=>rank(b)-rank(a));
   voicePick = zh[0] || null;
   const tag = document.getElementById("vname");
-  if (tag) tag.textContent = window.VOICE_CLIPS ? "語音：雲哲（台灣男聲）" : (voicePick ? "語音：" + voicePick.name : "找不到中文語音");
+  if (tag) tag.textContent = window.VOICE_CLIPS ? "語音：Allan 本人（AI 生成）" : (voicePick ? "語音：" + voicePick.name : "找不到中文語音");
   return voicePick;
 }
 let spokenIdx = -1;
