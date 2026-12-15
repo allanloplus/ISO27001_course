@@ -282,7 +282,9 @@ body.render #ui{display:none}
 <div id="ui"><button id="pp">⏸ 暫停</button><button id="rs">⟲ 重播</button><a href="index.html?voice">🔊 有聲版</a><a href="../video/ISO27001_course_intro.mp4" target="_blank" rel="noopener">🎬 影片 MP4</a><a href="classic.html">經典版</a></div>
 </div><!-- /app -->
 
-<script src="voice/voice.js"></script>
+<script>/* 兩種聲音：預設 Allan 本人（voice/），加 &v=yunjhe 用雲哲（voice_yunjhe/） */
+const VOICE_DIR = new URLSearchParams(location.search).get("v") === "yunjhe" ? "voice_yunjhe" : "voice";
+document.write('<script src="' + VOICE_DIR + '/voice.js"><\/script>');</script>
 <script>
 const DUR = 180;
 const $ = (s, r=document) => r.querySelector(s);
@@ -658,7 +660,12 @@ function pickVoice(){
   zh.sort((a,b)=>rank(b)-rank(a));
   voicePick = zh[0] || null;
   const tag = document.getElementById("vname");
-  if (tag) tag.textContent = window.VOICE_CLIPS ? "語音：Allan 本人（AI 生成）" : (voicePick ? "語音：" + voicePick.name : "找不到中文語音");
+  if (tag && window.VOICE_CLIPS) {   // 錄好的聲音可切換：Allan 本人 ⇄ 雲哲
+    const yj = VOICE_DIR === "voice_yunjhe";
+    tag.innerHTML = (yj ? "語音：雲哲（台灣男聲）" : "語音：Allan 本人（AI 生成）") +
+      ' ｜ <u id="vsw" style="cursor:pointer">換成' + (yj ? "Allan 本人" : "雲哲") + "</u>";
+    document.getElementById("vsw").onclick = () => { location.href = "index.html?voice" + (yj ? "" : "&v=yunjhe"); };
+  } else if (tag) tag.textContent = voicePick ? "語音：" + voicePick.name : "找不到中文語音";
   return voicePick;
 }
 let spokenIdx = -1;
@@ -675,7 +682,7 @@ function speakAt(t){
   const c = window.VOICE_CLIPS && window.VOICE_CLIPS[i];
   if (c) {
     if (actx && clipBuf[i]) { const src = actx.createBufferSource(); src.buffer = clipBuf[i]; src.connect(actx.destination); src.start(); clipAudio = {pause:()=>{try{src.stop();}catch(e){}}}; }
-    else { clipAudio = new Audio("voice/" + c.file); clipAudio.play().catch(()=>{}); }
+    else { clipAudio = new Audio(VOICE_DIR + "/" + c.file); clipAudio.play().catch(()=>{}); }
     return;
   }
   const u = new SpeechSynthesisUtterance(sayText(LINES[i]));
@@ -689,7 +696,7 @@ let actx = null; const clipBuf = [];
 function unlockAudio(){   // must run inside the tap: iOS / LINE only allow sound started from a user gesture
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume();
     const b = actx.createBuffer(1,1,22050), s = actx.createBufferSource(); s.buffer=b; s.connect(actx.destination); s.start(); }catch(e){}
-  (window.VOICE_CLIPS||[]).forEach((c,i)=>{ fetch("voice/"+c.file).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>actx.decodeAudioData(a,ok,no))).then(b=>clipBuf[i]=b).catch(()=>{}); });
+  (window.VOICE_CLIPS||[]).forEach((c,i)=>{ fetch(VOICE_DIR+"/"+c.file).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>actx.decodeAudioData(a,ok,no))).then(b=>clipBuf[i]=b).catch(()=>{}); });
 }
 function blip(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
   o.frequency.setValueAtTime(500,actx.currentTime); o.frequency.exponentialRampToValueAtTime(1900,actx.currentTime+.12);
